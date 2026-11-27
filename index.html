@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конструктор страховых продуктов Halyk Life</title>
+<meta name="description" content="Прототип конструктора страховых продуктов: цель → платформа → покрытия → параметры → расчёт.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: шаги в основной колонке, «корзина» полиса закреплена справа; на телефоне — одна колонка */
+:root{
+  --bg:#f3f5f3; --surface:#ffffff; --ink:#15211c; --muted:#5b6b64; --line:#d9e1dc;
+  --accent:#0b6b53; --accent-soft:#e2f1ec; --warn:#a15c00; --warn-soft:#fbefdc; --bad:#a3262a; --bad-soft:#fbe7e7;
+  --display:"Unbounded","Golos Text",system-ui,sans-serif; --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --surface:#17201c; --ink:#e7eeea; --muted:#9db0a7; --line:#2b3833;
+  --accent:#4cc39d; --accent-soft:#183a30; --warn:#f0b35a; --warn-soft:#3a2c14; --bad:#f08a8d; --bad-soft:#3d1c1d; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --surface:#17201c; --ink:#e7eeea; --muted:#9db0a7; --line:#2b3833;
+  --accent:#4cc39d; --accent-soft:#183a30; --warn:#f0b35a; --warn-soft:#3a2c14; --bad:#f08a8d; --bad-soft:#3d1c1d; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+h1{font:600 22px/1.25 var(--display);margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:68ch}
+.proto{font-size:12.5px;background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:6px 10px;max-width:420px}
+.toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0 16px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.steps li{font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface)}
+.steps li.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.theme{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px}
+.col{display:grid;gap:16px}
+h2{font:600 15px/1.3 var(--display);margin:0;display:flex;gap:10px;align-items:center}
+h2 .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px}
+.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+.goal{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px;text-align:left;display:grid;gap:2px}
+.goal b{font-weight:600}
+.goal span{font-size:12.5px;color:var(--muted)}
+.goal[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.goal:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visible,.theme:focus-visible,.cov input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.reco{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:14px}
+.reco b{color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+input[type=number],select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+.hint{font-size:12.5px;color:var(--muted)}
+.covs{display:grid;gap:6px}
+.cov{display:grid;grid-template-columns:auto 52px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.cov.core{background:var(--accent-soft);border-color:transparent}
+.cov .code{font-size:12px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.cov .t b{font-weight:600;display:block}
+.cov .t span{font-size:12.5px;color:var(--muted)}
+.cov .pr{font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
+.cov.off{opacity:.55}
+.cov input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+@media (max-width:520px){.cov{grid-template-columns:auto 40px minmax(0,1fr)}.cov .pr{grid-column:3}}
+.ins{display:grid;gap:8px}
+.insrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.insrow label.f{min-width:120px;flex:1}
+.btn{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:6px;padding:7px 12px;font-size:14px}
+.btn.solid{background:var(--accent);color:var(--surface)}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+aside{position:sticky;top:12px}
+.total{display:grid;gap:4px}
+.total .big{font:600 28px/1.15 var(--display);font-variant-numeric:tabular-nums}
+.total .per{color:var(--muted);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:12.5px;border-radius:999px;padding:3px 9px;background:var(--accent-soft);color:var(--accent)}
+.pill.w{background:var(--warn-soft);color:var(--warn)}
+.pill.b{background:var(--bad-soft);color:var(--bad)}
+ul.docs{margin:0;padding-left:18px;font-size:13.5px;display:grid;gap:3px}
+.note{font-size:12.5px;color:var(--muted)}
+.scen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.scen div{border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12.5px;color:var(--muted)}
+.scen b{display:block;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.map{font-size:13px;color:var(--muted)}
+.copied{font-size:12.5px;color:var(--accent);min-height:1em}
+footer{margin-top:24px;font-size:12.5px;color:var(--muted)}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.goal,.seg button,.cov{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Конструктор страховых продуктов</h1>
+    <p class="sub">Цель → платформа → покрытия → параметры → расчёт. Один путь вместо шестнадцати продуктовых страниц.</p>
+  </div>
+  <div class="proto">Рабочий прототип для обсуждения. Тарифы условные и служат только для демонстрации логики; итоговые тарифы утверждаются по актуарному обоснованию.</div>
+</header>
+
+<div class="toolbar">
+  <ol class="steps" id="steps">
+    <li data-s="1">1. Цель</li><li data-s="2">2. Платформа</li><li data-s="3">3. Покрытия</li><li data-s="4">4. Параметры</li><li data-s="5">5. Расчёт и документы</li>
+  </ol>
+  <button class="theme" id="theme" type="button" aria-label="Переключить тему">Тема: авто</button>
+</div>
+
+<div class="grid">
+<div class="col">
+  <section class="card" aria-labelledby="h-goal">
+    <h2 id="h-goal"><span class="n">1</span>Что для вас сейчас важно?</h2>
+    <div class="goals" id="goals"></div>
+    <div class="reco" id="reco"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-plat">
+    <h2 id="h-plat"><span class="n">2</span>Платформа и режим</h2>
+    <div class="seg" id="plats" role="group" aria-label="Платформа"></div>
+    <div class="seg" id="modes" role="group" aria-label="Режим"></div>
+    <p class="map" id="platmap"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-cov">
+    <h2 id="h-cov"><span class="n">3</span>Покрытия из единой библиотеки</h2>
+    <div class="covs" id="covs"></div>
+    <p class="hint">Основное покрытие входит всегда. Дополнительные можно включать в любом сочетании; условия у каждого покрытия одинаковые во всех платформах.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-par">
+    <h2 id="h-par"><span class="n">4</span>Параметры договора</h2>
+    <div class="fields" id="fields"></div>
+    <div class="ins" id="insWrap"></div>
+  </section>
+</div>
+
+<aside>
+  <section class="card" aria-labelledby="h-res">
+    <h2 id="h-res"><span class="n">5</span>Ваш полис</h2>
+    <div class="total" aria-live="polite"><div class="per" id="tPer"></div><div class="big" id="tBig"></div><div class="per" id="tYear"></div></div>
+    <div class="pills" id="checks"></div>
+    <div id="scen"></div>
+    <table id="breakdown"><tbody></tbody></table>
+    <div>
+      <div class="note" style="margin-bottom:4px">Что вы получите</div>
+      <ul class="docs" id="docs"></ul>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn solid" id="copy" type="button">Скопировать расчёт</button>
+      <button class="btn ghost" id="reset" type="button">Начать заново</button>
+    </div>
+    <div class="copied" id="copied" aria-live="polite"></div>
+  </section>
+</aside>
+</div>
+
+<footer>Требования к продукту — <a href="PRD.md">PRD.md</a>. Реальные тарифы, интеграции с ЕСБД, eGov и платёжным шлюзом в прототипе отсутствуют.</footer>
+</div>
+
+<script>
+(function(){
+const fmt = n => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n));
+const CUR = {KZT:'₸', USD:'$', EUR:'€'};
+const money = (n,c='KZT') => c==='KZT' ? fmt(n)+' ₸' : CUR[c]+fmt(n);
+const clamp = (v,lo,hi) => Math.min(hi, Math.max(lo, v));
+
+/* ---------- Справочники (PRD, разделы 4–6) ---------- */
+const GOALS = [
+  {id:'kids', t:'Семья с детьми', d:'Защитить доход семьи', plat:'protect', mode:'life', covs:['P2','P3','P8']},
+  {id:'edu', t:'Учёба ребёнка', d:'Накопить к поступлению', plat:'capital', mode:'child', covs:['P4','P2']},
+  {id:'marriage', t:'Молодая семья', d:'Защита и первые накопления', plat:'protect', mode:'life', covs:['P2','P8']},
+  {id:'mortgage', t:'Ипотека или кредит', d:'Чтобы долг не лёг на семью', plat:'protect', mode:'life', covs:['P2','P3']},
+  {id:'invest', t:'Накопить и сохранить', d:'В тенге или валюте', plat:'capital', mode:'own', covs:['P2']},
+  {id:'pension', t:'Подготовка к пенсии', d:'Вторая пенсия', plat:'income', mode:'term', covs:['P3']},
+  {id:'health', t:'Здоровье', d:'Серьёзные болезни', plat:'health', mode:'opt', covs:['P8']},
+  {id:'travel', t:'Поездка', d:'Медицина за рубежом', plat:'travel', mode:'single', covs:[]},
+  {id:'accident', t:'Спорт и активный отдых', d:'Несчастный случай', plat:'protect', mode:'acc', covs:['P5','P7']},
+];
+
+const COV = {
+  P1:{t:'Смерть по любой причине', d:'100% страховой суммы', cls:'Жизнь'},
+  P2:{t:'Смерть в результате НС', d:'Дополнительно 100% суммы покрытия', cls:'НС'},
+  P3:{t:'Инвалидность I/II гр. от НС', d:'I гр. 100%, II гр. 75%', cls:'НС'},
+  P4:{t:'Освобождение от взносов', d:'При инвалидности I/II гр.: от НС сразу, от болезни с 3-го года', cls:'НС + болезнь'},
+  P5:{t:'Травмы от НС', d:'% суммы по единой таблице выплат', cls:'НС'},
+  P6:{t:'Временная нетрудоспособность от НС', d:'0,2% суммы в день, с 7-го по 60-й день', cls:'НС'},
+  P7:{t:'Госпитализация', d:'Дневное пособие до 60 дней в год', cls:'НС / болезнь'},
+  P8:{t:'Критические заболевания', d:'100% суммы при первичном диагнозе', cls:'Болезнь'},
+  P9:{t:'Лечение КЗ за рубежом', d:'Организация и оплата лечения в пределах лимита', cls:'Болезнь'},
+  P10:{t:'Медрасходы в поездке', d:'Лечение, транспортировка, ассистанс', cls:'Болезнь + НС'},
+  S1:{t:'Телемедицина', d:'Сервис-ассистанс, не страховая выплата', cls:'Сервис'},
+};
+
+const PLATS = {
+  protect:{t:'Защита', replaces:'Заменяет «Амулет-Life», «Life-Қорғау», «Балам». Классы: жизнь + НС + болезнь (п. 4 ст. 8 Закона).',
+    modes:{life:{t:'Жизнь', core:'P1', opt:['P2','P3','P5','P6','P7','P8','S1']},
+           acc:{t:'Несчастный случай', core:'P2', opt:['P3','P5','P6','P7','S1']},
+           kids:{t:'Дети', core:'P5', opt:['P7','P3','S1']}}},
+  capital:{t:'Капитал', replaces:'Заменяет «Байтерек», «Болашақ-Life», «Халық-Қазына». Класс: страхование жизни, смешанное с участием в прибыли. НС и болезнь — только рисковые, без накопления.',
+    modes:{own:{t:'Личный капитал', core:'END', opt:['P1','P2','P3','P4','P5','P6','P8','S1']},
+           child:{t:'Капитал ребёнку', core:'END', opt:['P1','P2','P3','P4','P5','P8','S1']},
+           fx:{t:'Валютный капитал', core:'END', opt:['P2']}}},
+  income:{t:'Доход', replaces:'Развитие «Life-Рента+». Класс: аннуитетное страхование. Пенсионный аннуитет из ЕНПФ оформляется отдельно.',
+    modes:{term:{t:'Выплаты на срок', core:'ANN', opt:['P2','P3','P4','P5','S1']},
+           life:{t:'Пожизненные выплаты', core:'ANN', opt:['P2','P3','P4','P5','S1']}}},
+  health:{t:'Здоровье', replaces:'Заменяет 4 пакета «Үміт-Life» тремя уровнями. Класс: страхование на случай болезни.',
+    modes:{basic:{t:'Базовый', core:'P9', opt:['P8','S1']},
+           opt:{t:'Оптимальный', core:'P9', opt:['P8','S1']},
+           prem:{t:'Премиум', core:'P9', opt:['P8','S1']}}},
+  travel:{t:'Путешествие', replaces:'Развитие «Life-Дорога». Классы: НС + болезнь.',
+    modes:{single:{t:'Одна поездка', core:'P10', opt:['P2']},
+           multi:{t:'Multitrip на год', core:'P10', opt:['P2']}}},
+};
+
+const CORE_NAMES = {END:{t:'Накопление: дожитие + смерть', d:'Гарантированная сумма + участие в прибыли с 3-го года', cls:'Жизнь'},
+                    ANN:{t:'Аннуитетные выплаты', d:'Регулярные выплаты с выбранной даты, гарантированный период', cls:'Аннуитетное'}};
+
+const HEALTH_LVL = {basic:{base:25000, lim:'лечение в РК, лимит 50 млн ₸'}, opt:{base:60000, lim:'лечение в клиниках-партнёрах за рубежом, лимит $500 000'}, prem:{base:140000, lim:'лечение в любой стране, лимит $1 000 000'}};
+const FX_RATE = {USD:[[2,0.025],[5,0.031],[20,0.032]], EUR:[[2,0.012],[5,0.017],[20,0.0219]]};
+const PERIODS = {m:{t:'ежемесячно',n:12,k:1.04}, q:{t:'ежеквартально',n:4,k:1.03}, h:{t:'раз в полгода',n:2,k:1.02}, y:{t:'раз в год',n:1,k:1}, s:{t:'единовременно',n:1,k:1}};
+
+/* ---------- Состояние ---------- */
+const DEF = () => ({goal:'kids', plat:'protect', mode:'life', on:new Set(['P2','P3','P8']),
+  ss:10000000, term:15, months:12, terr:'kz', target:10000000, single:5000, fxCur:'USD', fxTerm:5,
+  pay:30000, payYears:10, period:'m', days:14, eurSS:50000, sport:false,
+  ins:[{age:35}], covSS:{}});
+let S = DEF();
+
+/* ---------- Тарифная логика (условная, PRD раздел 8) ---------- */
+const qDeath = a => Math.min(0.06, 0.0006*Math.exp(0.085*(a-30)));
+const qCI = a => Math.min(0.03, 0.0015*Math.exp(0.07*(Math.max(a,18)-30)));
+const RIDER = {P2:()=>0.0008, P3:()=>0.0006, P5:()=>0.0025, P6:()=>0.0015, P7:()=>0.0018, P8:a=>qCI(a)};
+const LOAD = 1.35;
+
+function coverSum(code){
+  if(S.covSS[code]) return S.covSS[code];
+  if(code==='P5'||code==='P6'||code==='P7') return Math.min(S.ss, 3000000);
+  if(code==='P8') return S.plat==='health' ? clamp(S.ss,1000000,30000000) : Math.min(S.ss, 10000000);
+  return S.ss;
+}
+
+function calc(){
+  const P = PLATS[S.plat], M = P.modes[S.mode];
+  const lines=[]; const checks=[]; let annual=0; let scen=null;
+  const cur = S.plat==='capital'&&S.mode==='fx' ? S.fxCur : 'KZT';
+  const ages = S.ins.map(i=>+i.age||0);
+  const a0 = ages[0];
+  const end = a => a + (S.plat==='protect'&&S.mode!=='life' ? 1 : (S.plat==='capital'&&S.mode==='fx'? S.fxTerm : S.term));
+
+  // Проверки возраста (единая сетка, PRD 7.1)
+  ages.forEach((a,i)=>{
+    const who = ages.length>1 ? `Застрахованный ${i+1}: ` : '';
+    if(S.plat==='protect' && S.mode==='kids' && (a<0||a>17)) checks.push(['b', who+'режим «Дети» — с 0 до 17 лет']);
+    else if(S.plat==='health' && a>60) checks.push(['w', who+'старше 60 лет — индивидуальный тариф']);
+    else if(S.plat==='travel' && a>80) checks.push(['b', who+'страхование до 80 лет']);
+    else if(S.plat==='travel' && a>=65) checks.push(['w', who+'65–80 лет — надбавка к тарифу']);
+    else if(!['travel','health'].includes(S.plat) && !(S.plat==='protect'&&S.mode==='kids') && (a<0||a>65)) checks.push(['b', who+'возраст на дату заключения — до 65 лет']);
+    if(['protect','capital','income'].includes(S.plat) && !(S.plat==='protect'&&S.mode!=='life') && end(a)>70) checks.push(['b', who+`на дату окончания будет ${end(a)} — максимум 70 лет`]);
+    if(S.on.has('P8') && M.opt.includes('P8') && end(a)>65 && S.plat!=='health') checks.push(['w', who+'покрытие КЗ действует до 65 лет']);
+  });
+  if(S.plat==='capital' && S.mode==='child' && a0<18) checks.push(['b','В режиме «Капитал ребёнку» застрахован родитель: от 18 лет']);
+  if(S.plat==='income' && a0+S.term<18) checks.push(['b','К началу выплат аннуитенту должно быть не меньше 18 лет']);
+
+  const riderLines = ageList => {
+    M.opt.forEach(c=>{
+      if(!S.on.has(c) || c==='S1' || c==='P4' || (c==='P1' && S.plat!=='capital')) return;
+      let prem=0; const sum = coverSum(c);
+      ageList.forEach(a=>{ prem += c==='P1' ? sum*qDeath(a)*LOAD : sum*RIDER[c](a)*LOAD; });
+      lines.push([c, COV[c].t, sum, prem]);
+    });
+  };
+
+  if(S.plat==='protect'){
+    if(S.mode==='life'){
+      let core=0; ages.forEach(a=>core += S.ss*qDeath(a+S.term/2)*LOAD);
+      lines.push(['P1', COV.P1.t, S.ss, core]);
+      riderLines(ages);
+    } else if(S.mode==='acc'){
+      const tf = {kz:1, cis:1.2, world:1.5}[S.terr]; const k = S.months/12;
+      let core=0; ages.forEach(()=>core += S.ss*0.0018*tf*k);
+      lines.push(['P2', 'Смерть в результате НС (основное)', S.ss, core]);
+      M.opt.forEach(c=>{ if(S.on.has(c)&&c!=='S1'){ const sum=coverSum(c); lines.push([c, COV[c].t, sum, ages.length*sum*RIDER[c](a0)*LOAD*tf*k]); }});
+    } else {
+      const sum = Math.min(S.ss, 3000000);
+      const core = ages.length*sum*0.006;
+      lines.push(['P5','Травмы от НС, лечение и реабилитация (основное)', sum, core]);
+      M.opt.forEach(c=>{ if(S.on.has(c)&&c!=='S1'){ const s2=Math.min(coverSum(c),sum); lines.push([c, COV[c].t, s2, ages.length*s2*RIDER[c](10)*LOAD]); }});
+    }
+    annual = lines.reduce((s,l)=>s+l[3],0);
+    const totalSS = S.ss*ages.length;
+    if(totalSS>30000000 || ages.some(a=>a>55)) checks.push(['w','Нужен андеррайтинг: сумма свыше 30 млн ₸ или возраст старше 55 — оформление через консультанта']);
+  }
+
+  if(S.plat==='capital'){
+    if(S.mode==='fx'){
+      const rate = FX_RATE[S.fxCur].find(r=>S.fxTerm<=r[0])[1];
+      const payout = S.single*Math.pow(1+rate, S.fxTerm);
+      lines.push(['END','Гарантированная сумма к окончанию', payout, S.single]);
+      if(S.on.has('P2')) lines.push(['P2', COV.P2.t+' (удвоение)', payout, S.single*0.0008*S.fxTerm*0.5]);
+      annual = lines.reduce((s,l)=>s+l[3],0); S.period='s';
+      scen = {guar:payout, mid:payout, hi:payout, cur:S.fxCur, note:`Ставка ${(rate*100).toFixed(2).replace('.',',')}% годовых зафиксирована на весь срок; выплата в тенге по курсу НБ РК.`};
+      if(S.single<1000) checks.push(['b','Минимальный взнос — 1 000 '+(S.fxCur==='USD'?'долларов США':'евро')]);
+    } else {
+      const i=0.05, n=S.term, S0=S.target;
+      const ann = S0*i/((Math.pow(1+i,n)-1)*(1+i))*1.10;
+      const risk = S0*qDeath(a0+n/2)*LOAD*0.6;
+      lines.push(['END', S.mode==='child'?'Капитал ребёнку (дожитие + смерть)':'Накопление (дожитие + смерть)', S0, ann+risk]);
+      riderLines([a0]);
+      annual = lines.reduce((s,l)=>s+l[3],0);
+      const fv = r => ann/1.10*((Math.pow(1+r,n)-1)*(1+r))/r;
+      scen = {guar:S0, mid:fv(0.065), hi:fv(0.08), cur:'KZT', note:'Гарантированная сумма — по ставке 5% (условно). Сценарии с прибылью — при доходности 6,5% и 8%; прибыль не гарантируется.'};
+      if(n<5) checks.push(['b','Минимальный срок — 5 лет']);
+      if(S0<1000000) checks.push(['b','Минимальная гарантированная сумма — 1 млн ₸']);
+    }
+    checks.push(['w','Участие в прибыли недоступно акционерам и аффилированным лицам компании (ст. 12 Закона)']);
+  }
+
+  if(S.plat==='income'){
+    const r=0.04, years = S.mode==='life' ? 18 : S.payYears;
+    const factor = (1-Math.pow(1+r,-years))/r*(1+r);
+    const need = S.pay*12*factor;
+    const i=0.05, n=S.term;
+    const prem = need*i/((Math.pow(1+i,n)-1)*(1+i))*1.10;
+    lines.push(['ANN', `Выплаты ${money(S.pay)} в месяц, ${S.mode==='life'?'пожизненно':years+' лет'}`, need, prem]);
+    riderLines([a0]);
+    annual = lines.reduce((s,l)=>s+l[3],0);
+    if(S.pay<10000) checks.push(['b','Минимальная выплата — 10 000 ₸']);
+    if(n<5) checks.push(['b','Минимальный срок накопления — 5 лет']);
+  }
+
+  if(S.plat==='health'){
+    const L = HEALTH_LVL[S.mode]; let core=0;
+    ages.forEach(a=>{ const f = a<18 ? 0.8 : 1+Math.max(0,a-30)*0.04; core += L.base*f; });
+    lines.push(['P9', 'Лечение КЗ: '+L.lim, null, core]);
+    if(S.on.has('P8')){ const s=coverSum('P8'); let p=0; ages.forEach(a=>p+=s*qCI(a)*LOAD); lines.push(['P8', COV.P8.t+' (выплата)', s, p]); }
+    annual = lines.reduce((s,l)=>s+l[3],0);
+    checks.push(['w','Период ожидания по КЗ — по правилам (предложение: 90 дней)']);
+  }
+
+  if(S.plat==='travel'){
+    const day = S.eurSS>=50000 ? 600 : 450;
+    let core=0;
+    ages.forEach(a=>{ const f=(a>=65?2:1)*(S.sport?1.5:1); core += S.mode==='multi' ? 25000*f : day*S.days*f; });
+    lines.push(['P10', `Медрасходы, лимит €${fmt(S.eurSS)}`, null, core]);
+    if(S.on.has('P2')) lines.push(['P2', COV.P2.t, 3000000, ages.length*1500]);
+    annual = lines.reduce((s,l)=>s+l[3],0); S.period='s';
+    if(S.mode==='single' && (S.days<1||S.days>180)) checks.push(['b','Срок поездки — от 1 до 180 дней']);
+    if(S.eurSS>=30000) checks.push(['ok','Лимит подходит для шенгенской визы']);
+  }
+
+  if(S.on.has('P4') && M.opt.includes('P4')){ const p=annual*0.03; lines.push(['P4', COV.P4.t, null, p]); annual+=p; }
+
+  const blocked = checks.some(c=>c[0]==='b');
+  const needsUW = checks.some(c=>c[1].startsWith('Нужен андеррайтинг'));
+  if(!blocked && !needsUW) checks.unshift(['ok','Можно оформить онлайн']);
+  return {lines, annual, checks, scen, cur};
+}
+
+/* ---------- Рендер ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, attrs={}, html=''){ const e=document.createElement(tag); Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v)); if(html) e.innerHTML=html; return e; }
+
+function renderGoals(){
+  const g=$('goals'); g.innerHTML='';
+  GOALS.forEach(x=>{
+    const b=el('button',{type:'button',class:'goal','aria-pressed':String(S.goal===x.id)},`<b>${x.t}</b><span>${x.d}</span>`);
+    b.onclick=()=>{ S.goal=x.id; S.plat=x.plat; S.mode=x.mode; S.on=new Set(x.covs);
+      if(x.id==='mortgage'){S.ss=25000000; S.term=15;}
+      if(x.id==='edu'){S.term=12; S.target=8000000; if(S.ins[0].age<18) S.ins[0].age=32;}
+      if(x.id==='pension'){S.ins=[{age:40}]; S.term=15;}
+      if(x.id==='accident'){S.ss=3000000;}
+      if(!['protect','health','travel'].includes(x.plat)) S.ins=[S.ins[0]];
+      S.period=defPeriod(); render(); };
+    g.appendChild(b);
+  });
+  const G=GOALS.find(x=>x.id===S.goal), P=PLATS[S.plat];
+  let extra='';
+  if(S.goal==='edu') extra=' Альтернатива с премией государства 5–7% в год — «Bilim-Life» (ГОНС), оформляется по отдельным правилам.';
+  if(S.goal==='pension') extra=' Если вам от 45 лет и есть накопления в ЕНПФ, рассмотрите также «Пенсионный аннуитет».';
+  if(S.goal==='mortgage') extra=' Сумма и срок подставлены по типичной ипотеке; укажите остаток долга. Страхование добровольное.';
+  $('reco').innerHTML=`Рекомендуем: <b>${P.t} · ${P.modes[S.mode].t}</b>${G.covs.length?' с покрытиями '+G.covs.join(', '):''}.${extra}`;
+}
+
+function renderPlats(){
+  const p=$('plats'); p.innerHTML='';
+  Object.entries(PLATS).forEach(([k,v])=>{
+    const b=el('button',{type:'button','aria-pressed':String(S.plat===k)},v.t);
+    b.onclick=()=>{ S.plat=k; S.mode=Object.keys(v.modes)[0]; S.period=defPeriod(); S.on=new Set([...S.on].filter(c=>v.modes[S.mode].opt.includes(c))); if(!['protect','health','travel'].includes(k)) S.ins=[S.ins[0]]; render(); };
+    p.appendChild(b);
+  });
+  const m=$('modes'); m.innerHTML='';
+  Object.entries(PLATS[S.plat].modes).forEach(([k,v])=>{
+    const b=el('button',{type:'button','aria-pressed':String(S.mode===k)},v.t);
+    b.onclick=()=>{ S.mode=k; S.period=defPeriod(); S.on=new Set([...S.on].filter(c=>v.opt.includes(c))); if(S.plat==='protect'&&k==='kids'){ S.ins=S.ins.map(i=>({age:Math.min(i.age,10)})); } render(); };
+    m.appendChild(b);
+  });
+  $('platmap').textContent = PLATS[S.plat].replaces;
+}
+
+function renderCovs(res){
+  const box=$('covs'); box.innerHTML='';
+  const M=PLATS[S.plat].modes[S.mode];
+  const priceOf = c => { const l=res.lines.find(x=>x[0]===c); return l? l[3] : null; };
+  const unit = S.period==='s' ? '' : ' / год';
+  const core = M.core, cn = COV[core] || CORE_NAMES[core];
+  const coreRow = el('div',{class:'cov core'},`<span></span><span class="code">${core==='END'||core==='ANN'?'Ядро':core}</span><span class="t"><b>${cn.t}</b><span>${cn.d} · ${cn.cls}</span></span><span class="pr">${priceOf(core)!=null?money(priceOf(core),res.cur)+unit:''}</span>`);
+  box.appendChild(coreRow);
+  M.opt.forEach(c=>{
+    const on=S.on.has(c); const id='cv_'+c;
+    const row=el('div',{class:'cov'+(on?'':' off')});
+    const pr = priceOf(c);
+    row.innerHTML=`<input type="checkbox" id="${id}" ${on?'checked':''}><label class="code" for="${id}">${c.replace('P','П').replace('S','С')}</label><label class="t" for="${id}"><b>${COV[c].t}</b><span>${COV[c].d} · ${COV[c].cls}</span></label><span class="pr">${on && pr!=null ? money(pr,res.cur)+unit : (c==='S1'?'входит':'')}</span>`;
+    row.querySelector('input').onchange=e=>{ e.target.checked?S.on.add(c):S.on.delete(c); render(); };
+    box.appendChild(row);
+  });
+}
+
+function numField(id,label,val,min,max,step,hint){
+  const w=el('label',{class:'f',for:id}); w.innerHTML=`${label}<input type="number" id="${id}" value="${val}" min="${min}" max="${max}" step="${step}" inputmode="numeric">${hint?`<span class="hint">${hint}</span>`:''}`; return w;
+}
+function selField(id,label,opts,val){
+  const w=el('label',{class:'f',for:id}); w.innerHTML=`${label}<select id="${id}">${opts.map(([v,t])=>`<option value="${v}" ${v==val?'selected':''}>${t}</option>`).join('')}</select>`; return w;
+}
+
+function renderFields(){
+  const f=$('fields'); f.innerHTML='';
+  const add=(node,key,parse=Number)=>{ f.appendChild(node); const inp=node.querySelector('input,select'); inp.onchange=()=>{ S[key]=parse(inp.value); render(); }; };
+  const P=S.plat, M=S.mode;
+  const regPeriods = Object.entries(PERIODS).filter(([k])=>k!=='s').map(([k,v])=>[k,v.t]);
+  if(P==='protect'){
+    if(M==='life'){ add(numField('f_ss','Страховая сумма, ₸',S.ss,1000000,100000000,500000,'1–100 млн ₸'),'ss'); add(numField('f_term','Срок, лет',S.term,1,30,1,'1–30 лет'),'term'); }
+    if(M==='acc'){ add(numField('f_ss','Страховая сумма, ₸',S.ss,500000,10000000,500000,'0,5–10 млн ₸'),'ss'); add(numField('f_m','Срок, месяцев',S.months,1,12,1,'от 5 дней до 1 года'),'months'); add(selField('f_terr','Территория',[['kz','Казахстан'],['cis','СНГ'],['world','Весь мир']],S.terr),'terr',String); }
+    if(M==='kids'){ add(numField('f_ss','Страховая сумма, ₸',S.ss,500000,3000000,250000,'0,5–3 млн ₸'),'ss'); }
+  }
+  if(P==='capital'){
+    if(M==='fx'){ add(selField('f_cur','Валюта',[['USD','Доллар США'],['EUR','Евро']],S.fxCur),'fxCur',String); add(numField('f_single','Единовременный взнос',S.single,1000,1000000,500,'от 1 000 USD / EUR'),'single'); add(numField('f_fxt','Срок, лет',S.fxTerm,1,20,1,'1–20 лет'),'fxTerm'); }
+    else {
+      if(S.period==='s') S.period='m';
+      add(numField('f_target','Гарантированная сумма к окончанию, ₸',S.target,1000000,200000000,500000,'от 1 млн ₸'),'target');
+      add(numField('f_term','Срок, лет',S.term,5,30,1, M==='child'?'обычно до 18-летия ребёнка':'от 5 лет'),'term');
+      add(selField('f_per','Периодичность взносов',regPeriods,S.period),'period',String);
+      if(S.on.size) add(numField('f_ss','Сумма доп. покрытий, ₸',S.ss,500000,50000000,500000,'для П1–П3, П8'),'ss');
+    }
+  }
+  if(P==='income'){
+    if(S.period==='s') S.period='m';
+    add(numField('f_pay','Желаемая выплата в месяц, ₸',S.pay,10000,2000000,5000,'от 10 000 ₸'),'pay');
+    add(numField('f_term','Срок накопления, лет',S.term,5,40,1,'от 5 лет'),'term');
+    if(M==='term') add(selField('f_py','Срок выплат',[[5,'5 лет'],[10,'10 лет'],[15,'15 лет'],[20,'20 лет']],S.payYears),'payYears');
+    add(selField('f_per','Периодичность взносов',regPeriods,S.period),'period',String);
+  }
+  if(P==='health'){
+    if(!['m','y'].includes(S.period)) S.period='y';
+    add(selField('f_per','Оплата',[['y','раз в год'],['m','ежемесячно']],S.period),'period',String);
+    if(S.on.has('P8')) add(numField('f_ss','Сумма выплаты по КЗ, ₸',clamp(S.ss,1000000,30000000),1000000,30000000,500000,'1–30 млн ₸'),'ss');
+  }
+  if(P==='travel'){ if(S.mode==='single') add(numField('f_days','Дней в поездке',S.days,1,180,1,'1–180'),'days'); add(selField('f_eur','Лимит медрасходов',[[30000,'€30 000'],[50000,'€50 000']],S.eurSS),'eurSS'); add(selField('f_sport','Активный отдых и спорт',[[0,'Нет'],[1,'Да']],S.sport?1:0),'sport',v=>v==='1'); }
+  if(P==='protect' && M==='life'){
+    if(S.period==='s') S.period='m';
+    add(selField('f_per','Периодичность взносов',regPeriods,S.period),'period',String);
+  }
+  if(P==='protect' && M!=='life') S.period='s';
+
+  // Застрахованные (PRD 7.4)
+  const w=$('insWrap'); w.innerHTML='';
+  const multi=['protect','health','travel'].includes(P);
+  const maxN = P==='travel'?4:3;
+  const head=el('div',{class:'hint'}, multi?`Застрахованные в одном договоре: до ${maxN}. Возраст — полных лет на дату заключения.`:(P==='capital'&&M==='child'?'Застрахованный — родитель (18–65 лет); выгодоприобретатель при дожитии — страхователь, ребёнок до 15 лет на дату договора.':'Возраст застрахованного — полных лет на дату заключения.'));
+  w.appendChild(head);
+  S.ins.forEach((p,idx)=>{
+    const r=el('div',{class:'insrow'});
+    const lf=numField('ins_'+idx, S.ins.length>1?`Застрахованный ${idx+1}, возраст`:'Возраст застрахованного', p.age, 0, 90, 1);
+    lf.querySelector('input').onchange=e=>{ S.ins[idx].age=+e.target.value; render(); };
+    r.appendChild(lf);
+    if(idx>0){ const del=el('button',{type:'button',class:'btn ghost'},'Убрать'); del.onclick=()=>{S.ins.splice(idx,1); render();}; r.appendChild(del); }
+    w.appendChild(r);
+  });
+  if(multi && S.ins.length<maxN){ const add2=el('button',{type:'button',class:'btn'},'+ Добавить члена семьи'); add2.style.justifySelf='start'; add2.onclick=()=>{ S.ins.push({age: S.mode==='kids'?7:30}); render(); }; w.appendChild(add2); }
+}
+
+function instalment(res){
+  const per = PERIODS[S.period] || PERIODS.y;
+  return S.period==='s' ? res.annual : res.annual*per.k/per.n;
+}
+
+function renderResult(res){
+  const per = PERIODS[S.period] || PERIODS.y;
+  const instal = instalment(res);
+  $('tPer').textContent = S.period==='s' ? 'Взнос единовременно' : 'Взнос '+per.t;
+  $('tBig').textContent = money(instal, res.cur);
+  $('tYear').textContent = S.period==='s' ? '' : 'В год: '+money(instal*per.n,res.cur)+(per.k>1?' (с учётом рассрочки)':'');
+  const ch=$('checks'); ch.innerHTML='';
+  res.checks.forEach(([k,t])=>ch.appendChild(el('span',{class:'pill'+(k==='w'?' w':k==='b'?' b':'')},t)));
+  const sc=$('scen'); sc.innerHTML='';
+  if(res.scen){
+    const s=res.scen;
+    if(S.plat==='capital'&&S.mode==='fx'){ sc.innerHTML=`<div class="scen"><div style="grid-column:span 3">К окончанию срока<b>${money(s.guar,s.cur)}</b></div></div><p class="note">${s.note}</p>`; }
+    else sc.innerHTML=`<div class="scen"><div>Гарантировано<b>${money(s.guar,s.cur)}</b></div><div>Умеренный<b>${money(s.mid,s.cur)}</b></div><div>Благоприятный<b>${money(s.hi,s.cur)}</b></div></div><p class="note">${s.note}</p>`;
+  }
+  const tb=$('breakdown').querySelector('tbody'); tb.innerHTML='';
+  res.lines.forEach(([c,t,sum,p])=>{
+    const tr=el('tr'); tr.innerHTML=`<td>${t}${sum?`<div class="note">сумма ${money(sum,res.cur)}</div>`:''}</td><td class="r">${money(p,res.cur)}${S.period==='s'?'':'<div class="note">в год</div>'}</td>`; tb.appendChild(tr);
+  });
+  if(S.on.has('S1') && PLATS[S.plat].modes[S.mode].opt.includes('S1')){ const tr=el('tr'); tr.innerHTML=`<td>Телемедицина</td><td class="r">входит</td>`; tb.appendChild(tr); }
+  const d=$('docs'); d.innerHTML='';
+  const P=PLATS[S.plat];
+  const docs=[`Правила страхования платформы «${P.t}» (одна действующая редакция)`, 'Ключевой информационный документ — собирается из выбранных покрытий', 'Договор (полис) в электронной форме с подписью через ЭЦП или OTP'];
+  if(S.on.has('P5') || (S.plat==='protect'&&S.mode==='kids')) docs.push('Единая таблица страховых выплат по травмам');
+  if(S.on.has('P8')||S.plat==='health') docs.push('Единый перечень критических заболеваний');
+  if(S.plat==='capital') docs.push('Таблица выкупных сумм и правила распределения прибыли');
+  if(S.plat==='income') docs.push('График аннуитетных выплат');
+  if(S.plat==='travel') docs.push('Полис с контактами ассистанса для визы');
+  docs.push('Право отказаться от договора в течение 14 дней с возвратом взноса (предложение)');
+  docs.forEach(t=>d.appendChild(el('li',{},t)));
+}
+
+function defPeriod(){ if(S.plat==='travel'||(S.plat==='capital'&&S.mode==='fx')||(S.plat==='protect'&&S.mode!=='life')) return 's'; if(S.plat==='health') return 'y'; return 'm'; }
+function render(){
+  if(S.plat==='protect' && S.mode==='kids' && S.ss>3000000) S.ss=1000000;
+  if(S.plat==='protect' && S.mode==='acc' && S.ss>10000000) S.ss=3000000;
+  const res=calc();
+  renderGoals(); renderPlats(); renderCovs(res); renderFields(); renderResult(res);
+  document.querySelectorAll('#steps li').forEach(li=>li.classList.add('on'));
+  window.__last=res;
+}
+
+$('copy').onclick=async()=>{
+  const res=window.__last, P=PLATS[S.plat], per=PERIODS[S.period]||PERIODS.y;
+  const txt=[`Расчёт (прототип, тарифы условные): ${P.t} · ${P.modes[S.mode].t}`,
+    `Застрахованные: ${S.ins.map(i=>i.age+' лет').join(', ')}`,
+    ...res.lines.map(([c,t,sum,p])=>`- ${t}${sum?` (сумма ${money(sum,res.cur)})`:''}: ${money(p,res.cur)}${S.period==='s'?'':' в год'}`),
+    `Взнос ${S.period==='s'?'единовременно':per.t}: ${money(instalment(res),res.cur)}`,
+    `Проверки: ${res.checks.map(c=>c[1]).join('; ')}`].join('\n');
+  try{ await navigator.clipboard.writeText(txt); $('copied').textContent='Расчёт скопирован'; }
+  catch(e){ $('copied').textContent='Браузер не дал скопировать. Выделите таблицу вручную.'; }
+};
+$('reset').onclick=()=>{ S=DEF(); $('copied').textContent=''; render(); };
+
+/* Тема: авто → светлая → тёмная */
+const THEMES=['auto','light','dark'], TNAME={auto:'авто',light:'светлая',dark:'тёмная'};
+let theme='auto';
+try{ theme = localStorage.getItem('theme') || 'auto'; }catch(e){}
+const applyTheme=()=>{ if(theme==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',theme); $('theme').textContent='Тема: '+TNAME[theme]; };
+$('theme').onclick=()=>{ theme=THEMES[(THEMES.indexOf(theme)+1)%3]; try{ localStorage.setItem('theme',theme); }catch(e){} applyTheme(); };
+applyTheme();
+
+render();
+})();
+</script>
+</body>
+</html>
